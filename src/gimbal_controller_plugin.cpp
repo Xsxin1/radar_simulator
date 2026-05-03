@@ -1,15 +1,36 @@
 #include <algorithm>
+#include <cmath>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
+#include <auto_aim_interfaces/msg/control.hpp>
+#include <auto_aim_interfaces/msg/motor_info.hpp>
+#include <auto_aim_interfaces/msg/motor_infos.hpp>
 #include <gazebo/common/Plugin.hh>
 #include <gazebo/physics/physics.hh>
+#include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/transform_stamped.hpp>
+#include <ignition/math/Pose3.hh>
+#include <ignition/math/Vector3.hh>
 #include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/float64.hpp>
+#include <tf2/LinearMath/Quaternion.h>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2_ros/transform_broadcaster.h>
 
 namespace gazebo
 {
+namespace
+{
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kDegreesToRadians = kPi / 180.0;
+constexpr double kRadiansToDegrees = 180.0 / kPi;
+constexpr double kFeedbackPeriodSeconds = 0.02;
+}  // namespace
+
 class GimbalControllerPlugin : public ModelPlugin
 {
 public:
@@ -17,26 +38,79 @@ public:
   {
     model_ = model;
 
+    mode_ = GetParam(sdf, "mode", "joint");
     yaw_joint_ = model_->GetJoint(GetParam(sdf, "yaw_joint", "stand_to_yaw"));
     pitch_joint_ = model_->GetJoint(GetParam(sdf, "pitch_joint", "yaw_to_pitch"));
+    tripod_link_ = model_->GetLink(GetParam(sdf, "tripod_link", "tripod_link"));
+    gimbal_link_ = model_->GetLink(GetParam(sdf, "gimbal_link", "gimbal_link"));
+    camera_link_ = model_->GetLink(GetParam(sdf, "camera_link", "camera_link"));
     max_force_ = sdf->HasElement("max_force") ? sdf->Get<double>("max_force") : 20.0;
     p_gain_ = sdf->HasElement("p_gain") ? sdf->Get<double>("p_gain") : 8.0;
+    gimbal_yaw_offset_ = sdf->HasElement("gimbal_yaw_offset") ? sdf->Get<double>("gimbal_yaw_offset") : 0.0;
+    pivot_in_tripod_ = sdf->HasElement("pivot") ? sdf->Get<ignition::math::Vector3d>("pivot") : ignition::math::Vector3d(0, 0, 0.09);
+
+    if (mode_ == "link_pose" && tripod_link_ && gimbal_link_) {
+      const auto tripod_pose = tripod_link_->WorldPose();
+      const auto gimbal_pose = gimbal_link_->WorldPose();
+      const auto tripod_rotation_inv = tripod_pose.Rot().Inverse();
+      const auto pivot_world = tripod_pose.Pos() + tripod_pose.Rot().RotateVector(pivot_in_tripod_);
+      gimbal_offset_from_pivot_ = tripod_rotation_inv.RotateVector(gimbal_pose.Pos() - pivot_world);
+      gimbal_initial_rotation_ = tripod_rotation_inv * gimbal_pose.Rot();
+      if (camera_link_) {
+        const auto camera_pose = camera_link_->WorldPose();
+        const auto gimbal_rotation_inv = gimbal_pose.Rot().Inverse();
+        camera_offset_from_gimbal_ = gimbal_rotation_inv.RotateVector(camera_pose.Pos() - gimbal_pose.Pos());
+        camera_initial_rotation_ = gimbal_rotation_inv * camera_pose.Rot();
+        camera_link_->SetKinematic(true);
+      }
+      gimbal_link_->SetKinematic(true);
+    }
 
     if (!rclcpp::ok()) {
       rclcpp::init(0, nullptr);
     }
 
     node_ = std::make_shared<rclcpp::Node>(model_->GetName() + "_gimbal_controller");
+    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(node_);
+
     yaw_sub_ = node_->create_subscription<std_msgs::msg::Float64>(
       "/et3_lidar/target_yaw", 10,
       [this](std_msgs::msg::Float64::SharedPtr msg) {
-        target_yaw_ = Clamp(msg->data, -3.14159, 3.14159);
+        SetTargetAngles(Clamp(msg->data, -kPi, kPi), GetTargetPitch());
       });
     pitch_sub_ = node_->create_subscription<std_msgs::msg::Float64>(
       "/et3_lidar/target_pitch", 10,
       [this](std_msgs::msg::Float64::SharedPtr msg) {
-        target_pitch_ = Clamp(msg->data, -1.57, 1.57);
+        SetTargetAngles(GetTargetYaw(), Clamp(msg->data, -kPi / 2.0, kPi / 2.0));
       });
+    control_sub_ = node_->create_subscription<auto_aim_interfaces::msg::Control>(
+      "tracker/control", 10,
+      [this](auto_aim_interfaces::msg::Control::SharedPtr msg) {
+        if (!msg->has_target || !IsMotorEnabled()) {
+          return;
+        }
+        SetTargetAngles(
+          Clamp(msg->yaw * kDegreesToRadians, -kPi, kPi),
+          Clamp(msg->pitch * kDegreesToRadians, -kPi / 2.0, kPi / 2.0));
+      });
+    enable_sub_ = node_->create_subscription<std_msgs::msg::Bool>(
+      "controller/enable_motor", 10,
+      [this](std_msgs::msg::Bool::SharedPtr msg) {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        motor_enabled_ = msg->data;
+      });
+    target_pose_sub_ = node_->create_subscription<geometry_msgs::msg::PoseStamped>(
+      "/lidar/tracker/target", 10,
+      [this](geometry_msgs::msg::PoseStamped::SharedPtr msg) {
+        if (!IsMotorEnabled()) {
+          return;
+        }
+        SetTargetAngles(
+          Clamp(std::atan2(msg->pose.position.y, msg->pose.position.x), -kPi, kPi),
+          Clamp(std::atan2(msg->pose.position.z, msg->pose.position.x), -kPi / 2.0, kPi / 2.0));
+      });
+    motor_infos_pub_ = node_->create_publisher<auto_aim_interfaces::msg::MotorInfos>(
+      "tracker/motor_info", 10);
 
     executor_.add_node(node_);
     spin_thread_ = std::thread([this]() { executor_.spin(); });
@@ -64,10 +138,50 @@ private:
     return std::max(low, std::min(value, high));
   }
 
+  double GetTargetYaw()
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    return target_yaw_;
+  }
+
+  double GetTargetPitch()
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    return target_pitch_;
+  }
+
+  bool IsMotorEnabled()
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    return motor_enabled_;
+  }
+
+  void SetTargetAngles(double yaw, double pitch)
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    target_yaw_ = yaw;
+    target_pitch_ = pitch;
+  }
+
   void OnUpdate()
   {
-    ApplyPositionControl(yaw_joint_, target_yaw_);
-    ApplyPositionControl(pitch_joint_, target_pitch_);
+    double target_yaw = 0.0;
+    double target_pitch = 0.0;
+    {
+      std::lock_guard<std::mutex> lock(state_mutex_);
+      target_yaw = target_yaw_;
+      target_pitch = target_pitch_;
+    }
+
+    if (mode_ == "link_pose") {
+      ApplyLinkPoseControl(target_yaw, target_pitch);
+    } else {
+      ApplyPositionControl(yaw_joint_, target_yaw);
+      ApplyPositionControl(pitch_joint_, target_pitch);
+      UpdateJointState(target_yaw, target_pitch);
+    }
+
+    PublishFeedbackAndTf();
   }
 
   void ApplyPositionControl(const physics::JointPtr & joint, double target)
@@ -81,21 +195,144 @@ private:
     joint->SetForce(0, force);
   }
 
+  void ApplyLinkPoseControl(double target_yaw, double target_pitch)
+  {
+    if (!tripod_link_ || !gimbal_link_) {
+      return;
+    }
+
+    const auto tripod_pose = tripod_link_->WorldPose();
+    const auto pivot_world = tripod_pose.Pos() + tripod_pose.Rot().RotateVector(pivot_in_tripod_);
+    const ignition::math::Quaterniond command_rotation(0.0, target_pitch, target_yaw);
+    const ignition::math::Quaterniond gimbal_yaw_offset_rotation(0.0, 0.0, gimbal_yaw_offset_);
+    const auto world_rotation = tripod_pose.Rot() * command_rotation;
+    const auto gimbal_rotation = world_rotation * gimbal_yaw_offset_rotation * gimbal_initial_rotation_;
+    const auto gimbal_position = pivot_world + world_rotation.RotateVector(gimbal_offset_from_pivot_);
+    const ignition::math::Pose3d gimbal_pose(gimbal_position, gimbal_rotation);
+
+    gimbal_link_->SetWorldPose(gimbal_pose);
+    gimbal_link_->SetLinearVel(ignition::math::Vector3d::Zero);
+    gimbal_link_->SetAngularVel(ignition::math::Vector3d::Zero);
+
+    if (camera_link_) {
+      const auto camera_position = gimbal_position + gimbal_rotation.RotateVector(camera_offset_from_gimbal_);
+      camera_link_->SetWorldPose(ignition::math::Pose3d(camera_position, gimbal_rotation * camera_initial_rotation_));
+      camera_link_->SetLinearVel(ignition::math::Vector3d::Zero);
+      camera_link_->SetAngularVel(ignition::math::Vector3d::Zero);
+    }
+
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    current_yaw_ = target_yaw;
+    current_pitch_ = target_pitch;
+  }
+
+  void UpdateJointState(double target_yaw, double target_pitch)
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    current_yaw_ = yaw_joint_ ? yaw_joint_->Position(0) : target_yaw;
+    current_pitch_ = pitch_joint_ ? pitch_joint_->Position(0) : target_pitch;
+  }
+
+  void PublishFeedbackAndTf()
+  {
+    const auto now = node_->now();
+    if (last_feedback_time_.nanoseconds() != 0 &&
+      (now - last_feedback_time_).seconds() < kFeedbackPeriodSeconds)
+    {
+      return;
+    }
+    last_feedback_time_ = now;
+
+    double current_yaw = 0.0;
+    double current_pitch = 0.0;
+    {
+      std::lock_guard<std::mutex> lock(state_mutex_);
+      current_yaw = current_yaw_;
+      current_pitch = current_pitch_;
+    }
+
+    PublishMotorInfo(now, current_yaw, current_pitch);
+    BroadcastGimbalTf(now, current_yaw, current_pitch);
+  }
+
+  void PublishMotorInfo(const rclcpp::Time & stamp, double yaw, double pitch)
+  {
+    auto motor_infos_msg = auto_aim_interfaces::msg::MotorInfos();
+    motor_infos_msg.header.stamp = stamp;
+
+    auto yaw_msg = auto_aim_interfaces::msg::MotorInfo();
+    yaw_msg.name = "yaw";
+    yaw_msg.current = 0.0F;
+    yaw_msg.speed = 0.0F;
+    yaw_msg.angle = static_cast<float>(yaw * kRadiansToDegrees);
+    motor_infos_msg.motors.push_back(yaw_msg);
+
+    auto pitch_msg = auto_aim_interfaces::msg::MotorInfo();
+    pitch_msg.name = "pitch";
+    pitch_msg.current = 0.0F;
+    pitch_msg.speed = 0.0F;
+    pitch_msg.angle = static_cast<float>(pitch * kRadiansToDegrees);
+    motor_infos_msg.motors.push_back(pitch_msg);
+
+    motor_infos_pub_->publish(motor_infos_msg);
+  }
+
+  void BroadcastGimbalTf(const rclcpp::Time & stamp, double yaw, double pitch)
+  {
+    geometry_msgs::msg::TransformStamped transform;
+    transform.header.stamp = stamp;
+    transform.header.frame_id = "tripod_link";
+    transform.child_frame_id = "gimbal_link";
+
+    tf2::Quaternion q;
+    tf2::Quaternion command_rotation;
+    command_rotation.setRPY(0.0, pitch, yaw);
+    tf2::Quaternion gimbal_yaw_offset_rotation;
+    gimbal_yaw_offset_rotation.setRPY(0.0, 0.0, gimbal_yaw_offset_);
+    q = command_rotation * gimbal_yaw_offset_rotation;
+    q.normalize();
+    transform.transform.rotation = tf2::toMsg(q);
+
+    tf_broadcaster_->sendTransform(transform);
+  }
+
   physics::ModelPtr model_;
   physics::JointPtr yaw_joint_;
   physics::JointPtr pitch_joint_;
+  physics::LinkPtr tripod_link_;
+  physics::LinkPtr gimbal_link_;
+  physics::LinkPtr camera_link_;
+  ignition::math::Pose3d tripod_to_gimbal_pose_;
+  ignition::math::Pose3d gimbal_to_camera_pose_;
+  ignition::math::Vector3d pivot_in_tripod_;
+  ignition::math::Vector3d gimbal_offset_from_pivot_;
+  ignition::math::Vector3d camera_offset_from_gimbal_;
+  ignition::math::Quaterniond gimbal_initial_rotation_;
+  ignition::math::Quaterniond camera_initial_rotation_;
   event::ConnectionPtr update_connection_;
 
   rclcpp::Node::SharedPtr node_;
   rclcpp::executors::SingleThreadedExecutor executor_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr yaw_sub_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr pitch_sub_;
+  rclcpp::Subscription<auto_aim_interfaces::msg::Control>::SharedPtr control_sub_;
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr enable_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr target_pose_sub_;
+  rclcpp::Publisher<auto_aim_interfaces::msg::MotorInfos>::SharedPtr motor_infos_pub_;
+  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   std::thread spin_thread_;
+  std::mutex state_mutex_;
 
+  std::string mode_{"joint"};
   double target_yaw_{0.0};
   double target_pitch_{0.0};
+  double current_yaw_{0.0};
+  double current_pitch_{0.0};
   double max_force_{20.0};
   double p_gain_{8.0};
+  double gimbal_yaw_offset_{0.0};
+  bool motor_enabled_{true};
+  rclcpp::Time last_feedback_time_{0, 0, RCL_ROS_TIME};
 };
 
 GZ_REGISTER_MODEL_PLUGIN(GimbalControllerPlugin)
