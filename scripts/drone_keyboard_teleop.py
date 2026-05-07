@@ -14,6 +14,7 @@ class DroneKeyboardTeleop(Node):
         self.horizontal_speed = 1.0
         self.vertical_speed = 0.7
         self.yaw_speed = 1.0
+        self.roll_speed = 1.0
         self.pressed_keys = set()
         self.root = tk.Tk()
         self.root.title('Drone Keyboard Teleop')
@@ -29,6 +30,7 @@ class DroneKeyboardTeleop(Node):
                 'W/S: forward/back\n'
                 'A/D: left/right\n'
                 'Q/E: yaw left/right\n'
+                'Z/C: roll left/right\n'
                 'Space/Ctrl: up/down\n\n'
                 'Release keys to stop'
             ),
@@ -74,6 +76,10 @@ class DroneKeyboardTeleop(Node):
             msg.angular.z += self.yaw_speed
         if 'e' in self.pressed_keys:
             msg.angular.z -= self.yaw_speed
+        if 'z' in self.pressed_keys:
+            msg.angular.x += self.roll_speed
+        if 'c' in self.pressed_keys:
+            msg.angular.x -= self.roll_speed
 
         self.publisher.publish(msg)
 
