@@ -13,6 +13,8 @@ def generate_launch_description():
     world_path = PathJoinSubstitution([package_share, 'worlds', 'my_world.world'])
     model_path = PathJoinSubstitution([package_share, 'models', 'lidar_stand_v2', 'model.sdf'])
     drone_model_path = PathJoinSubstitution([package_share, 'models', 'drone', 'model.sdf'])
+    pinywl_model_path = PathJoinSubstitution([package_share, 'models', 'PinyWL', 'model.sdf'])
+    rmua19_model_path = PathJoinSubstitution([package_share, 'models', 'rmua19_standard_robot', 'model.sdf'])
     model_search_path = PathJoinSubstitution([package_share, 'models'])
     world_model_search_path = PathJoinSubstitution([package_share, 'worlds'])
     plugin_path = PathJoinSubstitution([
@@ -20,7 +22,7 @@ def generate_launch_description():
         'lib',
         'class_simulator',
     ])
-    robot_description_path = PathJoinSubstitution([package_share, 'urdf', 'robot.urdf.xacro'])
+    robot_description_path = PathJoinSubstitution([package_share, 'urdf', 'lidar_stand_v2.urdf.xacro'])
     robot_description = Command(['xacro ', robot_description_path])
 
     gazebo = IncludeLaunchDescription(
@@ -35,25 +37,10 @@ def generate_launch_description():
         executable='robot_state_publisher',
         name='robot_state_publisher',
         output='screen',
-        parameters=[{'robot_description': robot_description}],
-    )
-
-    spawn_robot = ExecuteProcess(
-        cmd=[
-            '/usr/bin/python3',
-            PathJoinSubstitution([
-                FindPackagePrefix('gazebo_ros'),
-                'lib',
-                'gazebo_ros',
-                'spawn_entity.py',
-            ]),
-            '-topic', 'robot_description',
-            '-entity', 'class_robot',
-            '-x', '0.0',
-            '-y', '0.0',
-            '-z', '0.1',
-        ],
-        output='screen',
+        parameters=[{
+            'robot_description': robot_description,
+            'use_sim_time': True,
+        }],
     )
 
     spawn_lidar = ExecuteProcess(
@@ -67,7 +54,10 @@ def generate_launch_description():
             ]),
             '-file', model_path,
             '-entity', 'lidar_stand_v2',
-            '-x', '15',
+            # '-x', '15',
+            # '-y', '0',
+            # '-z', '2.52',
+            '-x', '14.7',
             '-y', '1.18',
             '-z', '2.52',
             '-R', '0',
@@ -88,9 +78,51 @@ def generate_launch_description():
             ]),
             '-file', drone_model_path,
             '-entity', 'drone',
-            '-x', '-12.5',
-            '-y', '6',
-            '-z', '2.0',
+            '-x', '-12.6',
+            '-y', '5.6',
+            '-z', '1.0',
+            '-R', '0',
+            '-P', '0',
+            '-Y', '0',
+        ],
+        output='screen',
+    )
+
+    spawn_pinywl = ExecuteProcess(
+        cmd=[
+            '/usr/bin/python3',
+            PathJoinSubstitution([
+                FindPackagePrefix('gazebo_ros'),
+                'lib',
+                'gazebo_ros',
+                'spawn_entity.py',
+            ]),
+            '-file', pinywl_model_path,
+            '-entity', 'PinyWL',
+            '-x', '0',
+            '-y', '0',
+            '-z', '0.5',
+            '-R', '0',
+            '-P', '0',
+            '-Y', '0',
+        ],
+        output='screen',
+    )
+
+    spawn_rmua19 = ExecuteProcess(
+        cmd=[
+            '/usr/bin/python3',
+            PathJoinSubstitution([
+                FindPackagePrefix('gazebo_ros'),
+                'lib',
+                'gazebo_ros',
+                'spawn_entity.py',
+            ]),
+            '-file', rmua19_model_path,
+            '-entity', 'rmua19_standard_robot',
+            '-x', '2',
+            '-y', '0',
+            '-z', '0.2',
             '-R', '0',
             '-P', '0',
             '-Y', '0',
@@ -105,7 +137,21 @@ def generate_launch_description():
         output='screen',
     )
 
-    rviz = Node(    
+    rmua19_keyboard_teleop = Node(
+        package='class_simulator',
+        executable='rmua19_keyboard_teleop.py',
+        name='rmua19_keyboard_teleop',
+        output='screen',
+    )
+
+    laser_detector_glow_gui = Node(
+        package='class_simulator',
+        executable='laser_detector_glow_gui.py',
+        name='laser_detector_glow_gui',
+        output='screen',
+    )
+
+    rviz = Node(
         package='rviz2',
         executable='rviz2',
         name='rviz2',
@@ -120,10 +166,13 @@ def generate_launch_description():
         ),
         SetEnvironmentVariable('GAZEBO_PLUGIN_PATH', plugin_path),
         gazebo,
-        robot_state_publisher,
-        # spawn_robot,
+        # robot_state_publisher,
         spawn_lidar,
         spawn_drone,
+        # spawn_pinywl,
+        spawn_rmua19,
         drone_keyboard_teleop,
-        rviz,
+        laser_detector_glow_gui,
+        # rmua19_keyboard_teleop,
+        # rviz,
     ])

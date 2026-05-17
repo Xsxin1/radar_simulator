@@ -86,7 +86,7 @@ class GimbalControllerPlugin : public ModelPlugin
 
     rclcpp::NodeOptions node_options;
     node_options.append_parameter_override("use_sim_time", true);
-    const auto node_name = model_->GetName() + "_gimbal_controller";
+    const auto node_name = GetParam(sdf, "node_name", model_->GetName() + "_gimbal_controller");
     node_ = node_namespace_.empty()
                 ? std::make_shared<rclcpp::Node>(node_name, node_options)
                 : std::make_shared<rclcpp::Node>(node_name, node_namespace_,
@@ -122,9 +122,10 @@ class GimbalControllerPlugin : public ModelPlugin
           std::lock_guard<std::mutex> lock(state_mutex_);
           motor_enabled_ = msg->data;
         });
+    const auto lidar_target_topic = GetParam(sdf, "lidar_target_topic", "/lidar/tracker/target");
     target_pose_sub_ =
         node_->create_subscription<geometry_msgs::msg::PoseStamped>(
-            "lidar/tracker/target", 10,
+            lidar_target_topic, 10,
             [this](geometry_msgs::msg::PoseStamped::SharedPtr msg)
             {
               if (!IsMotorEnabled())
@@ -134,8 +135,8 @@ class GimbalControllerPlugin : public ModelPlugin
               SetTargetAngles(
                   Clamp(std::atan2(msg->pose.position.y, msg->pose.position.x),
                         -kPi, kPi),
-                  Clamp(std::atan2(msg->pose.position.z, msg->pose.position.x),
-                        -kPi / 2.0, kPi / 2.0));
+                  -Clamp(std::atan2(msg->pose.position.z, msg->pose.position.x),
+                         -kPi / 2.0, kPi / 2.0));
             });
     motor_infos_pub_ =
         node_->create_publisher<auto_aim_interfaces::msg::MotorInfos>(
@@ -247,8 +248,7 @@ class GimbalControllerPlugin : public ModelPlugin
     }
     else
     {
-      ApplyPositionControl(yaw_joint_, yaw_controller_, target_yaw,
-                           control_dt);
+      ApplyPositionControl(yaw_joint_, yaw_controller_, target_yaw, control_dt);
       ApplyPositionControl(pitch_joint_, pitch_controller_, target_pitch,
                            control_dt);
       UpdateJointState(target_yaw, target_pitch);

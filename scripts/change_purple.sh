@@ -1,0 +1,1 @@
+ros2 topic pub --once /drone/laser_detector_glow std_msgs/msg/String "{data: purple}"
