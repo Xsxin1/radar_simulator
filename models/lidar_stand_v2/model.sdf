@@ -1,0 +1,447 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="lidar_stand_v2">
+    <static>false</static>
+
+    <link name="stand_link">
+      <inertial>
+        <pose>0 0 0.6 0 0 0</pose>
+        <mass>3.0</mass>
+        <inertia>
+          <ixx>0.36</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.36</iyy>
+          <iyz>0</iyz>
+          <izz>0.08</izz>
+        </inertia>
+      </inertial>
+      <visual name="center_pole_visual">
+        <pose>0 0 0.6 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>1.2</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.75 0.75 0.75 1</ambient>
+          <diffuse>0.85 0.85 0.85 1</diffuse>
+        </material>
+      </visual>
+      <collision name="center_pole_collision">
+        <pose>0 0 0.6 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.025</radius>
+            <length>1.2</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="base_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.1</radius>
+            <length>0.02</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.8 0.8 0.8 1</ambient>
+          <diffuse>0.9 0.9 0.9 1</diffuse>
+        </material>
+      </visual>
+      <collision name="base_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.1</radius>
+            <length>0.02</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- <joint name="world_to_stand" type="fixed">
+      <parent>world</parent>
+      <child>stand_link</child>
+    </joint> -->
+
+
+    <link name="tripod_link">
+      <pose>0 0 1.22 0 0 0</pose>
+      <inertial>
+        <pose>-0.033248 -0.0026479 0.0042029 0 0 0</pose>
+        <mass>0.81092</mass>
+        <inertia>
+          <ixx>0.0042029</ixx>
+          <ixy>1.5091e-05</ixy>
+          <ixz>-3.0785e-05</ixz>
+          <iyy>0.0011507</iyy>
+          <iyz>5.1131e-05</iyz>
+          <izz>0.0051074</izz>
+        </inertia>
+      </inertial>
+      <visual name="tripod_visual">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/tripod_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.79216 0.81961 0.93333 1</ambient>
+          <diffuse>0.79216 0.81961 0.93333 1</diffuse>
+        </material>
+      </visual>
+      <collision name="tripod_collision">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/tripod_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="stand_to_tripod" type="fixed">
+      <parent>stand_link</parent>
+      <child>tripod_link</child>
+    </joint>
+
+    <link name="local_link">
+      <pose>0.0092495 0.18 1.270641 0 0.2207 0</pose>
+      <inertial>
+        <pose>-0.05727 1.0578e-05 -5.7994e-05 0 0 0</pose>
+        <mass>0.17178</mass>
+        <inertia>
+          <ixx>3.857e-05</ixx>
+          <ixy>-4.3748e-09</ixy>
+          <ixz>-1.783e-08</ixz>
+          <iyy>0.00013363</iyy>
+          <iyz>2.7089e-08</iyz>
+          <izz>0.00013352</izz>
+        </inertia>
+      </inertial>
+      <visual name="local_visual">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/local_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="local_collision">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/local_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <sensor name="localization_camera" type="camera">
+        <always_on>false</always_on>
+        <visualize>true</visualize>
+        <update_rate>100</update_rate>
+        <camera>
+          <horizontal_fov>0.78485</horizontal_fov>
+          <image>
+            <width>1440</width>
+            <height>1080</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>50.0</far>
+          </clip>
+        </camera>
+        <plugin name="gazebo_ros_front_camera" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/gimbal</namespace>
+          </ros>
+          <frame_name>camera_optical_frame</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="tripod_to_local" type="fixed">
+      <parent>tripod_link</parent>
+      <child>local_link</child>
+    </joint>
+
+    <link name="lidar_link">
+      <pose>0.0395 -0.2075 1.278848 0 0 0</pose>
+      <inertial>
+        <pose>-0.023115 -4.1465e-06 0.00025077 0 0 0</pose>
+        <mass>0.085398</mass>
+        <inertia>
+          <ixx>0.00011982</ixx>
+          <ixy>1.0536e-07</ixy>
+          <ixz>-3.3553e-07</ixz>
+          <iyy>5.6005e-05</iyy>
+          <iyz>7.0768e-08</iyz>
+          <izz>8.5112e-05</izz>
+        </inertia>
+      </inertial>
+      <visual name="lidar_visual">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/lidar_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="lidar_collision">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/lidar_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <sensor name="et3_lidar" type="ray">
+        <update_rate>10</update_rate>
+        <pose>0 0 0 0 0 0</pose>
+        <visualize>false</visualize>
+        <always_on>true</always_on>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-1.047198</min_angle>
+              <max_angle>1.047198</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>150</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.436332</min_angle>
+              <max_angle>0.436332</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.1</min>
+            <max>30.0</max>
+            <resolution>0.03</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.03</stddev>
+          </noise>
+        </ray>
+        <plugin name="gazebo_ros_et3_lidar" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <remapping>~/out:=et3_lidar/points_raw</remapping>
+          </ros>
+          <output_type>sensor_msgs/PointCloud2</output_type>
+          <frame_name>lidar_link</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="tripod_to_lidar" type="fixed">
+      <parent>tripod_link</parent>
+      <child>lidar_link</child>
+    </joint>
+
+    <link name="gimbal_yaw_link">
+      <pose>0 0 1.31 0 0 0</pose>
+      <inertial>
+        <mass>0.01</mass>
+        <inertia>
+          <ixx>1e-05</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>1e-05</iyy>
+          <iyz>0</iyz>
+          <izz>1e-05</izz>
+        </inertia>
+      </inertial>
+    </link>
+
+    <link name="gimbal_link">
+      <pose>0 0 1.31 0 0 0</pose>
+      <inertial>
+        <pose>-0.0046697 0.0044631 0.0043101 0 0 0</pose>
+        <mass>0.12909</mass>
+        <inertia>
+          <ixx>3.9638e-05</ixx>
+          <ixy>-1.2093e-06</ixy>
+          <ixz>2.3107e-06</ixz>
+          <iyy>0.00011036</iyy>
+          <iyz>5.3259e-07</iyz>
+          <izz>9.933e-05</izz>
+        </inertia>
+      </inertial>
+      <visual name="gimbal_visual">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/gimbal_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="gimbal_collision">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/gimbal_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <sensor name="gimbal_laser" type="ray">
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <update_rate>30</update_rate>
+        <pose>0 0 0 0 0 0</pose>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>1</samples>
+              <resolution>1</resolution>
+              <min_angle>0</min_angle>
+              <max_angle>0</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.05</min>
+            <max>30.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.01</stddev>
+          </noise>
+        </ray>
+        <plugin name="gazebo_ros_gimbal_laser" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <namespace>/gimbal</namespace>
+            <remapping>~/out:=laser_scan</remapping>
+          </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <frame_name>gimbal_laser_frame</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="tripod_to_gimbal_yaw" type="revolute">
+      <parent>tripod_link</parent>
+      <child>gimbal_yaw_link</child>
+      <pose>0 0 0.09 0 0 0</pose>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-3.14159</lower>
+          <upper>3.14159</upper>
+          <effort>20</effort>
+          <velocity>2</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.3</damping>
+          <friction>0.02</friction>
+        </dynamics>
+      </axis>
+    </joint>
+
+    <joint name="gimbal_yaw_to_pitch" type="revolute">
+      <parent>gimbal_yaw_link</parent>
+      <child>gimbal_link</child>
+      <pose>0 0 0 0 0 0</pose>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1.57</lower>
+          <upper>1.57</upper>
+          <effort>20</effort>
+          <velocity>2</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.3</damping>
+          <friction>0.02</friction>
+        </dynamics>
+      </axis>
+    </joint>
+
+    <link name="camera_link">
+      <pose>-0.03799 0.0008014 1.3555 0 0 0</pose>
+      <inertial>
+        <pose>0.048811 3.3375e-05 -4.8245e-05 0 0 0</pose>
+        <mass>0.17178</mass>
+        <inertia>
+          <ixx>3.857e-05</ixx>
+          <ixy>1.2147e-08</ixy>
+          <ixz>-1.0681e-08</ixz>
+          <iyy>0.0001336</iyy>
+          <iyz>5.1495e-08</iyz>
+          <izz>0.00013355</izz>
+        </inertia>
+      </inertial>
+      <visual name="camera_visual">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/camera_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="camera_collision">
+        <geometry>
+          <mesh>
+            <uri>model://lidar_stand_v2/meshes/camera_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <sensor name="countermeasure_camera" type="camera">
+        <always_on>false</always_on>
+        <visualize>true</visualize>
+        <update_rate>100</update_rate>
+        <camera>
+          <horizontal_fov>0.04967</horizontal_fov>
+          <image>
+            <width>1440</width>
+            <height>1080</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>50.0</far>
+          </clip>
+        </camera>
+        <plugin name="gazebo_ros_countermeasure_camera" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/gimbal</namespace>
+          </ros>
+          <frame_name>camera_optical_frame</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <joint name="gimbal_to_camera" type="fixed">
+      <parent>gimbal_link</parent>
+      <child>camera_link</child>
+    </joint>
+
+    <plugin name="gimbal_controller" filename="libgimbal_controller_plugin.so">
+      <namespace>/gimbal</namespace>
+      <node_name>control_node</node_name>
+      <lidar_target_topic>/lidar/tracker/target</lidar_target_topic>
+      <yaw_joint>tripod_to_gimbal_yaw</yaw_joint>
+      <pitch_joint>gimbal_yaw_to_pitch</pitch_joint>
+      <p_gain>8.0</p_gain>
+      <i_gain>0.1</i_gain>
+      <d_gain>0.15</d_gain>
+      <max_force>20.0</max_force>
+      <integral_limit>0.1</integral_limit>
+      <max_control_dt>0.02</max_control_dt>
+    </plugin>
+  </model>
+</sdf>

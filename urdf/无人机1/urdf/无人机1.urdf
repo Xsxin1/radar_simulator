@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="无人机1">
+  <link
+    name="bottom_link">
+    <inertial>
+      <origin
+        xyz="0.2061 -0.00068597 0.2668"
+        rpy="0 0 0" />
+      <mass
+        value="0.5236" />
+      <inertia
+        ixx="0.0005236"
+        ixy="7.7037E-34"
+        ixz="2.2189E-51"
+        iyy="0.0005236"
+        iyz="-3.1285E-37"
+        izz="0.0005236" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/bottom_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/bottom_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="top_Link">
+    <inertial>
+      <origin
+        xyz="0.096096 0.010243 0.13214"
+        rpy="0 0 0" />
+      <mass
+        value="11.548" />
+      <inertia
+        ixx="0.069831"
+        ixy="-2.9081E-06"
+        ixz="0.00046306"
+        iyy="0.07029"
+        iyz="9.8478E-06"
+        izz="0.11883" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/top_Link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/top_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="bottom2top"
+    type="fixed">
+    <origin
+      xyz="0.00047739 -0.0012208 0.52452"
+      rpy="3.1416 0 0" />
+    <parent
+      link="bottom_link" />
+    <child
+      link="top_Link" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="laserdetector_Link">
+    <inertial>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.11232" />
+      <inertia
+        ixx="7.4118E-05"
+        ixy="-8.2718E-22"
+        ixz="4.9114E-21"
+        iyy="7.4118E-05"
+        iyz="2.0421E-21"
+        izz="4.0268E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/laserdetector_Link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://无人机1/meshes/laserdetector_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="top2laserdetector"
+    type="fixed">
+    <origin
+      xyz="-0.00047739 -0.0012208 -0.213"
+      rpy="3.1416 0 0" />
+    <parent
+      link="top_Link" />
+    <child
+      link="laserdetector_Link" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+</robot>

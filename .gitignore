@@ -2,9 +2,6 @@ build/
 install/
 log/
 
-models/
-urdf/
-
 MvSdkLog/
 
 .vscode

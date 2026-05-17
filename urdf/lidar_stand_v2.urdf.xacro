@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<robot name="lidar_stand_v2" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="world_frame" default="world"/>
+  <xacro:arg name="stand_xyz" default="15 1.18 2.52"/>
+  <xacro:arg name="stand_rpy" default="0 0 3.14"/>
+
+  <link name="$(arg world_frame)"/>
+
+  <link name="origin"/>
+
+  <joint name="world_to_origin" type="fixed">
+    <parent link="$(arg world_frame)"/>
+    <child link="origin"/>
+    <origin xyz="-14 -7.5 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="tripod_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://class_simulator/models/lidar_stand_v2/meshes/tripod_Link.STL"/>
+      </geometry>
+      <material name="tripod_blue">
+        <color rgba="0.79216 0.81961 0.93333 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <joint name="origin_to_tripod" type="fixed">
+    <parent link="origin"/>
+    <child link="tripod_link"/>
+  </joint>
+
+  <link name="local_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://class_simulator/models/lidar_stand_v2/meshes/local_Link.STL"/>
+      </geometry>
+      <material name="local_white">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <joint name="tripod_to_local" type="fixed">
+    <parent link="tripod_link"/>
+    <child link="local_link"/>
+    <origin xyz="0.0092495 0.18 0.050641" rpy="0 0.2207 0"/>
+  </joint>
+
+  <link name="lidar_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://class_simulator/models/lidar_stand_v2/meshes/lidar_Link.STL"/>
+      </geometry>
+      <material name="lidar_white">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <joint name="tripod_to_lidar" type="fixed">
+    <parent link="tripod_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.0395 -0.2075 0.058848" rpy="0 0 0"/>
+  </joint>
+
+  <link name="gimbal_yaw_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-05" ixy="0" ixz="0" iyy="1e-05" iyz="0" izz="1e-05"/>
+    </inertial>
+  </link>
+
+  <joint name="tripod_to_gimbal_yaw" type="revolute">
+    <parent link="tripod_link"/>
+    <child link="gimbal_yaw_link"/>
+    <origin xyz="0 0 0.09" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159" upper="3.14159" effort="20" velocity="2"/>
+  </joint>
+
+  <link name="gimbal_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://class_simulator/models/lidar_stand_v2/meshes/gimbal_Link.STL"/>
+      </geometry>
+      <material name="gimbal_white">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <link name="gimbal_laser_frame"/>
+
+  <joint name="gimbal_to_laser" type="fixed">
+    <parent link="gimbal_link"/>
+    <child link="gimbal_laser_frame"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="gimbal_yaw_to_pitch" type="revolute">
+    <parent link="gimbal_yaw_link"/>
+    <child link="gimbal_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.57" upper="1.57" effort="20" velocity="2"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://class_simulator/models/lidar_stand_v2/meshes/camera_Link.STL"/>
+      </geometry>
+      <material name="camera_white">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <joint name="gimbal_to_camera" type="fixed">
+    <parent link="gimbal_link"/>
+    <child link="camera_link"/>
+    <origin xyz="-0.03799 0.0008014 0.0455" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_optical_frame"/>
+
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+  </joint>
+</robot>

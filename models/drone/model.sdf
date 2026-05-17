@@ -1,0 +1,159 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="drone">
+    <static>false</static>
+
+    <link name="bottom_link">
+      <inertial>
+        <pose>-4.22946400124857e-13 -2.76205447402589e-12 0.141955646585915 0 0 0</pose>
+        <mass>0.527465705668474</mass>
+        <inertia>
+          <ixx>0.00583034950523421</ixx>
+          <ixy>3.14054365275852e-09</ixy>
+          <ixz>-3.45290041540596e-10</ixz>
+          <iyy>0.00583035396957693</iyy>
+          <iyz>-6.00395486636838e-10</iyz>
+          <izz>0.00102288130708771</izz>
+        </inertia>
+      </inertial>
+      <visual name="bottom_visual">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/bottom_link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="bottom_collision">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/bottom_link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="top_Link">
+      <pose>0.00047739 -0.0012208 0.52452 3.1416 0 0</pose>
+      <inertial>
+        <pose>0.023786 0.015231 0.053933 0 0 0</pose>
+        <mass>8.0723</mass>
+        <inertia>
+          <ixx>0.055486</ixx>
+          <ixy>-4.9519e-06</ixy>
+          <ixz>1.4766e-05</ixz>
+          <iyy>0.055159</iyy>
+          <iyz>-1.5666e-06</iyz>
+          <izz>0.10684</izz>
+        </inertia>
+      </inertial>
+      <visual name="top_visual">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/top_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <collision name="top_collision">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/top_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="bottom2top" type="fixed">
+      <parent>bottom_link</parent>
+      <child>top_Link</child>
+    </joint>
+
+    <link name="laserdetector_Link">
+      <pose>0 -0.0024416 0.73752 0 0 0</pose>
+      <inertial>
+        <pose>0 0 1.1102e-16 0 0 0</pose>
+        <mass>0.11232</mass>
+        <inertia>
+          <ixx>7.4118e-05</ixx>
+          <ixy>-1.2682e-21</ixy>
+          <ixz>5.8161e-21</ixz>
+          <iyy>7.4118e-05</iyy>
+          <iyz>1.9452e-21</iyz>
+          <izz>4.0268e-05</izz>
+        </inertia>
+      </inertial>
+      <visual name="laserdetector_visual">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/laser_detector_base.dae</uri>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="laserdetector_glow_visual">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/laser_detector_glow.dae</uri>
+          </mesh>
+        </geometry>
+      </visual>
+      <collision name="laserdetector_collision">
+        <geometry>
+          <mesh>
+            <uri>model://drone/meshes/laserdetector_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="top2laserdetector" type="revolute">
+      <parent>top_Link</parent>
+      <child>laserdetector_Link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-3.14159</lower>
+          <upper>3.14159</upper>
+          <effort>10</effort>
+          <velocity>1</velocity>
+        </limit>
+      </axis>
+    </joint>
+
+    <plugin name="drone_controller" filename="libdrone_controller_plugin.so">
+      <namespace>/drone</namespace>
+      <topic>cmd_vel</topic>
+      <linear_speed_scale>1.0</linear_speed_scale>
+      <yaw_speed_scale>1.0</yaw_speed_scale>
+      <command_timeout>0.25</command_timeout>
+    </plugin>
+
+    <plugin name="ground_truth_pose" filename="libground_truth_pose_plugin.so">
+      <namespace>/drone</namespace>
+      <topic>ground_truth_pose</topic>
+      <marker_topic>bounding_box</marker_topic>
+      <frame_id>lidar_link</frame_id>
+      <reference_model>lidar_stand_v2</reference_model>
+      <reference_link>lidar_link</reference_link>
+      <z_offset>0</z_offset>
+      <box_alpha>0.8</box_alpha>
+      <box_line_width>0.03</box_line_width>
+      <update_rate>50.0</update_rate>
+    </plugin>
+
+    <plugin name="laser_detector_glow" filename="liblaser_detector_glow_plugin.so">
+      <namespace>/drone</namespace>
+      <topic>laser_detector_glow</topic>
+      <link_name>laserdetector_Link</link_name>
+      <visual_name>laserdetector_glow_visual</visual_name>
+      <initial_state>off</initial_state>
+      <republish_rate>1.0</republish_rate>
+    </plugin>
+  </model>
+</sdf>

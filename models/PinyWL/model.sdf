@@ -1,0 +1,338 @@
+<sdf version='1.7'>
+  <model name='PinyWL'>
+    <link name='base_link'>
+      <inertial>
+        <pose>-0.02304 -2.1e-05 0.081415 0 -0 0</pose>
+        <mass>10</mass>
+        <inertia>
+          <ixx>0.010496</ixx>
+          <ixy>-2.7412e-07</ixy>
+          <ixz>-1.0019e-05</ixz>
+          <iyy>0.011108</iyy>
+          <iyz>3.2983e-06</iyz>
+          <izz>0.015789</izz>
+        </inertia>
+      </inertial>
+      <collision name='base_link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/base_link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='base_link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/base_link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='LeftThigh_Joint' type='fixed'>
+      <pose relative_to='base_link'>0.075864 0.1865 0.083 -1.5708 0 0</pose>
+      <parent>base_link</parent>
+      <child>LeftThigh_Link</child>
+      <axis>
+        <xyz>0 0 -1</xyz>
+        <limit>
+          <lower>-0.925024</lower>
+          <upper>0.925024</upper>
+          <effort>20</effort>
+          <velocity>5</velocity>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='LeftThigh_Link'>
+      <pose relative_to='LeftThigh_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>0.084302 0.000747 0.002621 0 -0 0</pose>
+        <mass>0.09</mass>
+        <inertia>
+          <ixx>6.8695e-05</ixx>
+          <ixy>-5.9131e-06</ixy>
+          <ixz>-7.4475e-10</ixz>
+          <iyy>0.00050305</iyy>
+          <iyz>-4.3564e-10</iyz>
+          <izz>0.00056096</izz>
+        </inertia>
+      </inertial>
+      <collision name='LeftThigh_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftThigh_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='LeftThigh_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftThigh_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='LeftCalf_Joint' type='fixed'>
+      <pose relative_to='LeftThigh_Link'>0.145 0.000772 0.026 0 -0 1.5708</pose>
+      <parent>LeftThigh_Link</parent>
+      <child>LeftCalf_Link</child>
+      <axis>
+        <xyz>0 0 -1</xyz>
+        <limit>
+          <lower>-0.99484</lower>
+          <upper>1.2392</upper>
+          <effort>20</effort>
+          <velocity>5</velocity>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='LeftCalf_Link'>
+      <pose relative_to='LeftCalf_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>0.16228 0.005465 -0.011863 0 -0 0</pose>
+        <mass>0.09</mass>
+        <inertia>
+          <ixx>0.0001776</ixx>
+          <ixy>-0.00011477</ixy>
+          <ixz>-2.3439e-06</ixz>
+          <iyy>0.0030868</iyy>
+          <iyz>-9.3397e-08</iyz>
+          <izz>0.0032364</izz>
+        </inertia>
+      </inertial>
+      <collision name='LeftCalf_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftCalf_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='LeftCalf_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftCalf_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='LeftWheel_Joint' type='fixed'>
+      <pose relative_to='LeftCalf_Link'>0.279829 0.009772 0.026076 0 0 -1.5708</pose>
+      <parent>LeftCalf_Link</parent>
+      <child>LeftWheel_Link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e+16</lower>
+          <upper>1e+16</upper>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='LeftWheel_Link'>
+      <pose relative_to='LeftWheel_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>-1.5e-05 9.2e-05 -0.0103 0 -0 0</pose>
+        <mass>1.5</mass>
+        <inertia>
+          <ixx>0.00036392</ixx>
+          <ixy>-6.089e-08</ixy>
+          <ixz>-1.7902e-08</ixz>
+          <iyy>0.00036469</iyy>
+          <iyz>2.41e-07</iyz>
+          <izz>0.00067758</izz>
+        </inertia>
+      </inertial>
+      <collision name='LeftWheel_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftWheel_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='LeftWheel_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/LeftWheel_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='RightThigh_Joint' type='fixed'>
+      <pose relative_to='base_link'>0.075864 -0.1865 0.083 1.5708 -0 0</pose>
+      <parent>base_link</parent>
+      <child>RightThigh_Link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-0.925024</lower>
+          <upper>0.925024</upper>
+          <effort>20</effort>
+          <velocity>5</velocity>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='RightThigh_Link'>
+      <pose relative_to='RightThigh_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>0.084302 0.000747 0.002621 0 -0 0</pose>
+        <mass>0.09</mass>
+        <inertia>
+          <ixx>6.8695e-05</ixx>
+          <ixy>-5.9131e-06</ixy>
+          <ixz>-7.4475e-10</ixz>
+          <iyy>0.00050305</iyy>
+          <iyz>-4.3564e-10</iyz>
+          <izz>0.00056096</izz>
+        </inertia>
+      </inertial>
+      <collision name='RightThigh_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightThigh_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='RightThigh_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightThigh_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='RightCalf_Joint' type='fixed'>
+      <pose relative_to='RightThigh_Link'>0.14499 0.001526 0.026 0 0 -1.5708</pose>
+      <parent>RightThigh_Link</parent>
+      <child>RightCalf_Link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-0.99484</lower>
+          <upper>1.2392</upper>
+          <effort>20</effort>
+          <velocity>5</velocity>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='RightCalf_Link'>
+      <pose relative_to='RightCalf_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>0.1823 -0.006408 -0.019743 0 -0 0</pose>
+        <mass>0.09</mass>
+        <inertia>
+          <ixx>0.00020497</ixx>
+          <ixy>5.6642e-05</ixy>
+          <ixz>1.1032e-06</ixz>
+          <iyy>0.0019393</iyy>
+          <iyz>-3.7774e-08</iyz>
+          <izz>0.0021099</izz>
+        </inertia>
+      </inertial>
+      <collision name='RightCalf_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightCalf_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='RightCalf_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightCalf_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <joint name='RightWheel_Joint' type=''>
+      <pose relative_to='RightCalf_Link'>0.27983 -0.009772 0.026076 0 -0 1.5708</pose>
+      <parent>RightCalf_Link</parent>
+      <child>RightWheel_Link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e+16</lower>
+          <upper>1e+16</upper>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <link name='RightWheel_Link'>
+      <pose relative_to='RightWheel_Joint'>0 0 0 0 -0 0</pose>
+      <inertial>
+        <pose>8.6e-05 -3.5e-05 -0.0103 0 -0 0</pose>
+        <mass>1.5</mass>
+        <inertia>
+          <ixx>0.00036453</ixx>
+          <ixy>-3.1929e-07</ixy>
+          <ixz>2.1401e-07</ixz>
+          <iyy>0.00036408</iyy>
+          <iyz>-1.1226e-07</iyz>
+          <izz>0.00067758</izz>
+        </inertia>
+      </inertial>
+      <collision name='RightWheel_Link_collision'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightWheel_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </collision>
+      <visual name='RightWheel_Link_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>1 1 1</scale>
+            <uri>model://PinyWL/meshes/RightWheel_Link.STL</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>
