@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <memory>
 #include <mutex>
@@ -20,7 +19,7 @@ class DroneControllerPlugin : public ModelPlugin
   void Load(physics::ModelPtr model, sdf::ElementPtr sdf) override
   {
     model_ = model;
-    model_->SetGravityMode(false);
+    ConfigureKinematicModel();
     node_namespace_ = GetParam(sdf, "namespace", "");
     topic_ = GetParam(sdf, "topic", "cmd_vel");
     linear_speed_scale_ = sdf->HasElement("linear_speed_scale")
@@ -34,7 +33,8 @@ class DroneControllerPlugin : public ModelPlugin
                             : yaw_speed_scale_;
     command_timeout_ = sdf->HasElement("command_timeout")
                            ? sdf->Get<double>("command_timeout")
-                           : 0.25;
+                           : command_timeout_;
+    last_update_time_ = model_->GetWorld()->SimTime().Double();
 
     if (!rclcpp::ok())
     {
@@ -61,7 +61,7 @@ class DroneControllerPlugin : public ModelPlugin
     spin_thread_ = std::thread([this]() { executor_.spin(); });
 
     update_connection_ = event::Events::ConnectWorldUpdateBegin(
-        [this](const common::UpdateInfo &) { OnUpdate(); });
+        [this](const common::UpdateInfo &info) { OnUpdate(info); });
   }
 
   ~DroneControllerPlugin() override
@@ -86,13 +86,57 @@ class DroneControllerPlugin : public ModelPlugin
     return std::max(low, std::min(value, high));
   }
 
-  void OnUpdate()
+  void ConfigureKinematicModel()
   {
+    model_->SetGravityMode(false);
+    model_->SetSelfCollide(false);
+    model_->SetCollideMode("none");
+
+    for (const auto &link : model_->GetLinks())
+    {
+      if (!link)
+      {
+        continue;
+      }
+      link->SetGravityMode(false);
+      link->SetSelfCollide(false);
+      link->SetKinematic(true);
+      link->SetCollideMode("none");
+      link->SetLinearVel(ignition::math::Vector3d::Zero);
+      link->SetAngularVel(ignition::math::Vector3d::Zero);
+    }
+  }
+
+  void StopPhysicalMotion()
+  {
+    model_->SetLinearVel(ignition::math::Vector3d::Zero);
+    model_->SetAngularVel(ignition::math::Vector3d::Zero);
+    for (const auto &link : model_->GetLinks())
+    {
+      if (!link)
+      {
+        continue;
+      }
+      link->SetLinearVel(ignition::math::Vector3d::Zero);
+      link->SetAngularVel(ignition::math::Vector3d::Zero);
+    }
+  }
+
+  void OnUpdate(const common::UpdateInfo &info)
+  {
+    double dt = info.simTime.Double() - last_update_time_;
+    last_update_time_ = info.simTime.Double();
+    if (dt <= 0.0 || !std::isfinite(dt))
+    {
+      return;
+    }
+    dt = std::min(dt, 0.1);
+
     geometry_msgs::msg::Twist command;
     {
       std::lock_guard<std::mutex> lock(command_mutex_);
       const double age = (node_->now() - last_command_time_).seconds();
-      if (age <= command_timeout_)
+      if (command_timeout_ <= 0.0 || age <= command_timeout_)
       {
         command = command_;
       }
@@ -114,12 +158,15 @@ class DroneControllerPlugin : public ModelPlugin
     const double sin_yaw = std::sin(yaw);
     const double world_x = cos_yaw * body_x - sin_yaw * body_y;
     const double world_y = sin_yaw * body_x + cos_yaw * body_y;
-    const double roll_world_x = cos_yaw * roll_rate;
-    const double roll_world_y = sin_yaw * roll_rate;
 
-    model_->SetLinearVel(ignition::math::Vector3d(world_x, world_y, world_z));
-    model_->SetAngularVel(
-        ignition::math::Vector3d(roll_world_x, roll_world_y, yaw_rate));
+    auto pose = model_->WorldPose();
+    pose.Pos() += ignition::math::Vector3d(world_x * dt, world_y * dt,
+                                           world_z * dt);
+    pose.Rot().Euler(pose.Rot().Roll() + roll_rate * dt, pose.Rot().Pitch(),
+                     pose.Rot().Yaw() + yaw_rate * dt);
+
+    model_->SetWorldPose(pose);
+    StopPhysicalMotion();
   }
 
   physics::ModelPtr model_;
@@ -139,7 +186,8 @@ class DroneControllerPlugin : public ModelPlugin
   double linear_speed_scale_{1.0};
   double yaw_speed_scale_{1.0};
   double roll_speed_scale_{1.0};
-  double command_timeout_{0.25};
+  double command_timeout_{2.0};
+  double last_update_time_{0.0};
 };
 
 GZ_REGISTER_MODEL_PLUGIN(DroneControllerPlugin)

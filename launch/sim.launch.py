@@ -173,6 +173,6 @@ def generate_launch_description():
         spawn_rmua19,
         drone_keyboard_teleop,
         laser_detector_glow_gui,
-        # rmua19_keyboard_teleop,
+        rmua19_keyboard_teleop,
         # rviz,
     ])

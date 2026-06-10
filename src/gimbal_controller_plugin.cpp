@@ -4,6 +4,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include <auto_aim_interfaces/msg/control.hpp>
 #include <auto_aim_interfaces/msg/motor_info.hpp>
@@ -86,11 +87,14 @@ class GimbalControllerPlugin : public ModelPlugin
 
     rclcpp::NodeOptions node_options;
     node_options.append_parameter_override("use_sim_time", true);
-    const auto node_name = GetParam(sdf, "node_name", model_->GetName() + "_gimbal_controller");
+    const auto node_name =
+        GetParam(sdf, "node_name", model_->GetName() + "_gimbal_controller");
     node_ = node_namespace_.empty()
                 ? std::make_shared<rclcpp::Node>(node_name, node_options)
                 : std::make_shared<rclcpp::Node>(node_name, node_namespace_,
                                                  node_options);
+    node_->declare_parameter("command_source.use_lidar",
+                             GetBoolParam(sdf, "use_lidar", true));
 
     yaw_sub_ = node_->create_subscription<std_msgs::msg::Float64>(
         "et3_lidar/target_yaw", 10,
@@ -107,13 +111,24 @@ class GimbalControllerPlugin : public ModelPlugin
             "tracker/control", 10,
             [this](auto_aim_interfaces::msg::Control::SharedPtr msg)
             {
-              if (!msg->has_target || !IsMotorEnabled())
+              if (msg->has_target)
+              {
+                SetLidarAngles(Clamp(msg->yaw * kDegreesToRadians, -kPi, kPi),
+                               Clamp(msg->pitch * kDegreesToRadians, -kPi / 2.0,
+                                     kPi / 2.0));
+              }
+              else if (!UseLidarFallback())
               {
                 return;
               }
-              SetTargetAngles(
-                  Clamp(msg->yaw * kDegreesToRadians, -kPi, kPi),
-                  Clamp(msg->pitch * kDegreesToRadians, -kPi / 2.0, kPi / 2.0));
+
+              if (!IsMotorEnabled())
+              {
+                return;
+              }
+
+              const auto [yaw, pitch] = GetLidarAngles();
+              SetTargetAngles(yaw, pitch);
             });
     enable_sub_ = node_->create_subscription<std_msgs::msg::Bool>(
         "controller/enable_motor", 10,
@@ -122,17 +137,14 @@ class GimbalControllerPlugin : public ModelPlugin
           std::lock_guard<std::mutex> lock(state_mutex_);
           motor_enabled_ = msg->data;
         });
-    const auto lidar_target_topic = GetParam(sdf, "lidar_target_topic", "/lidar/tracker/target");
+    const auto lidar_target_topic =
+        GetParam(sdf, "lidar_target_topic", "/lidar/tracker/target");
     target_pose_sub_ =
         node_->create_subscription<geometry_msgs::msg::PoseStamped>(
             lidar_target_topic, 10,
             [this](geometry_msgs::msg::PoseStamped::SharedPtr msg)
             {
-              if (!IsMotorEnabled())
-              {
-                return;
-              }
-              SetTargetAngles(
+              SetLidarAngles(
                   Clamp(std::atan2(msg->pose.position.y, msg->pose.position.x),
                         -kPi, kPi),
                   -Clamp(std::atan2(msg->pose.position.z, msg->pose.position.x),
@@ -173,6 +185,12 @@ class GimbalControllerPlugin : public ModelPlugin
                                const std::string &name, double fallback)
   {
     return sdf->HasElement(name) ? sdf->Get<double>(name) : fallback;
+  }
+
+  static bool GetBoolParam(const sdf::ElementPtr &sdf, const std::string &name,
+                           bool fallback)
+  {
+    return sdf->HasElement(name) ? sdf->Get<bool>(name) : fallback;
   }
 
   static class_simulator::PositionPidConfig
@@ -222,6 +240,24 @@ class GimbalControllerPlugin : public ModelPlugin
   {
     std::lock_guard<std::mutex> lock(state_mutex_);
     return motor_enabled_;
+  }
+
+  bool UseLidarFallback()
+  {
+    return node_->get_parameter("command_source.use_lidar").as_bool();
+  }
+
+  void SetLidarAngles(double yaw, double pitch)
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    lidar_yaw_angle_ = yaw;
+    lidar_pitch_angle_ = pitch;
+  }
+
+  std::pair<double, double> GetLidarAngles()
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    return {lidar_yaw_angle_, lidar_pitch_angle_};
   }
 
   void SetTargetAngles(double yaw, double pitch)
@@ -466,6 +502,8 @@ class GimbalControllerPlugin : public ModelPlugin
   std::string pitch_joint_name_{"yaw_to_pitch"};
   double target_yaw_{0.0};
   double target_pitch_{0.0};
+  double lidar_yaw_angle_{0.0};
+  double lidar_pitch_angle_{0.0};
   double current_yaw_{0.0};
   double current_pitch_{0.0};
   class_simulator::PositionPidController yaw_controller_;
