@@ -13,7 +13,6 @@ def generate_launch_description():
     world_path = PathJoinSubstitution([package_share, 'worlds', 'my_world.world'])
     model_path = PathJoinSubstitution([package_share, 'models', 'lidar_stand_v2', 'model.sdf'])
     drone_model_path = PathJoinSubstitution([package_share, 'models', 'drone', 'model.sdf'])
-    pinywl_model_path = PathJoinSubstitution([package_share, 'models', 'PinyWL', 'model.sdf'])
     rmua19_model_path = PathJoinSubstitution([package_share, 'models', 'rmua19_standard_robot', 'model.sdf'])
     model_search_path = PathJoinSubstitution([package_share, 'models'])
     world_model_search_path = PathJoinSubstitution([package_share, 'worlds'])
@@ -88,27 +87,6 @@ def generate_launch_description():
         output='screen',
     )
 
-    spawn_pinywl = ExecuteProcess(
-        cmd=[
-            '/usr/bin/python3',
-            PathJoinSubstitution([
-                FindPackagePrefix('gazebo_ros'),
-                'lib',
-                'gazebo_ros',
-                'spawn_entity.py',
-            ]),
-            '-file', pinywl_model_path,
-            '-entity', 'PinyWL',
-            '-x', '0',
-            '-y', '0',
-            '-z', '0.5',
-            '-R', '0',
-            '-P', '0',
-            '-Y', '0',
-        ],
-        output='screen',
-    )
-
     spawn_rmua19 = ExecuteProcess(
         cmd=[
             '/usr/bin/python3',
@@ -169,7 +147,6 @@ def generate_launch_description():
         # robot_state_publisher,
         spawn_lidar,
         spawn_drone,
-        # spawn_pinywl,
         spawn_rmua19,
         drone_keyboard_teleop,
         laser_detector_glow_gui,

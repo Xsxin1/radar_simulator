@@ -6,3 +6,12 @@ MvSdkLog/
 
 .vscode
 .claude
+
+__pycache__/
+*.py[cod]
+*.log
+* copy.*
+
+# Vendor documents should be linked from documentation instead of committed
+# unless their redistribution terms are explicit.
+*.pdf
